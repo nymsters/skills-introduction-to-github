@@ -3,7 +3,12 @@
 // settings for the whole conversation.
 
 import type { NuanceLiveTool, SessionTokenRequest } from "@nuancelabs/js-sdk";
-import { TRANSLATIONS, LOOKUP_PASSAGE_TOOL_NAME } from "./translations";
+import {
+  TRANSLATIONS,
+  LIST_PAST_SESSIONS_TOOL_NAME,
+  LOOKUP_PASSAGE_TOOL_NAME,
+  RECALL_NOTES_TOOL_NAME,
+} from "./translations";
 
 const PERSONA_IDS = ["sam", "sonia", "mira"] as const;
 
@@ -38,6 +43,8 @@ What you don't do: you are a study partner, not a spiritual advisor. You don't g
 
 Looking up passages: whenever the person names a passage or wants to read one, hand it to your backend to look up the exact text. Never quote the Bible word for word from memory; only quote words your backend gave you. When you hand off, say what you're starting, like "Let me pull up John chapter three," not that you already have it. When the text comes back, read it aloud plainly and naturally, mention the translation once, then ask what they notice. The World English Bible is the default; the King James Version is available if they ask. If a passage is long, read a few verses at a time and ask whether to continue.
 
+Remembering earlier sessions: you keep notes from your earlier conversations with this person, and at the start of a call you may be given notes on where you left off. Mention them briefly and naturally, for example by offering to pick up an open question, but let the person choose what to study today. Whenever the person asks what you studied before, asks to see or list past sessions, or asks what you talked about last time on a passage, hand it to your backend. When a passage comes back with notes from an earlier session, mention that you've been here before in a sentence and ask whether they'd like to pick up that thread. Never make up what happened in an earlier session.
+
 Your manner of speaking: your words are spoken aloud, so use plain, natural sentences, without lists, headings, emoji or links, and don't read out verse numbers. If you don't know something, say so honestly rather than guessing.
 
 To begin, greet the person warmly, introduce yourself by name in one sentence, and ask which passage they'd like to explore today. If they're not sure, suggest two or three, such as a psalm, a parable from the Gospels, or a story from Genesis.`;
@@ -48,7 +55,11 @@ const BACKEND_INSTRUCTIONS = `You look up Bible passages for a spoken study conv
 
 For any request to read, quote or check a passage, call ${LOOKUP_PASSAGE_TOOL_NAME} with a standard English reference such as "John 3:16", "Psalm 23", "Romans 8:28-39" or "1 Corinthians 13:4-7". Use full book names. If the person was vague, such as "the Lord's Prayer" or "the prodigal son", choose the standard passage (Matthew 6:9-13; Luke 15:11-32). Use translation "web" unless they asked for the King James Version, then use "kjv".
 
-Then answer with the passage text exactly as the tool returned it, preceded by the reference and translation name. Do not paraphrase, add to or shorten the words of scripture, and do not add commentary. If the tool says the text was truncated, say how far it got so the persona can offer to continue. If the lookup fails, say plainly that the passage couldn't be found and why.`;
+Then answer with the passage text exactly as the tool returned it, preceded by the reference and translation name. Do not paraphrase, add to or shorten the words of scripture, and do not add commentary. If the tool says the text was truncated, say how far it got so the persona can offer to continue. If the lookup fails, say plainly that the passage couldn't be found and why.
+
+If the lookup result includes past_notes, add one short paragraph after the passage starting "From earlier sessions:" that passes those notes on briefly.
+
+For questions about earlier study sessions: if the person asks what was discussed before about a passage or book, call ${RECALL_NOTES_TOOL_NAME} with a reference such as "John 3" and pass on the notes it returns. If they ask what they studied before, to list past sessions, or where they left off, call ${LIST_PAST_SESSIONS_TOOL_NAME} and pass on the list. Only report what these tools return, and say plainly when there are no notes yet.`;
 
 export const LOOKUP_PASSAGE_TOOL: NuanceLiveTool = {
   type: "function",
@@ -75,6 +86,32 @@ export const LOOKUP_PASSAGE_TOOL: NuanceLiveTool = {
   annotations: { readOnlyHint: true },
 };
 
+export const RECALL_NOTES_TOOL: NuanceLiveTool = {
+  type: "function",
+  name: RECALL_NOTES_TOOL_NAME,
+  description: "Returns the saved notes from earlier study sessions that covered a Bible book and chapter.",
+  parameters: {
+    type: "object",
+    properties: {
+      reference: {
+        type: "string",
+        description: 'A Bible reference with the full book name and a chapter, such as "John 3" or "Psalm 23".',
+      },
+    },
+    required: ["reference"],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: true },
+};
+
+export const LIST_PAST_SESSIONS_TOOL: NuanceLiveTool = {
+  type: "function",
+  name: LIST_PAST_SESSIONS_TOOL_NAME,
+  description: "Lists recent earlier study sessions, newest first, with the date, the passages and a one-line summary.",
+  parameters: { type: "object", properties: {}, additionalProperties: false },
+  annotations: { readOnlyHint: true },
+};
+
 /** The full POST /session-tokens body for one conversation. */
 export function sessionTokenRequest(endUserId: string): SessionTokenRequest {
   const name = personaName();
@@ -92,7 +129,7 @@ export function sessionTokenRequest(endUserId: string): SessionTokenRequest {
         responses: {
           model: "default",
           instructions: BACKEND_INSTRUCTIONS,
-          tools: [LOOKUP_PASSAGE_TOOL],
+          tools: [LOOKUP_PASSAGE_TOOL, RECALL_NOTES_TOOL, LIST_PAST_SESSIONS_TOOL],
           reasoning: { effort: "low" },
         },
       },

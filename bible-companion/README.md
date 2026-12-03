@@ -67,6 +67,28 @@ tokens (`st_…`).
    Project → Settings → Environment Variables.
 3. Deploy. Vercel serves over HTTPS, which the microphone needs.
 
+## Memory (optional)
+
+With a database and an Anthropic key, the app remembers your study sessions:
+
+- **Every conversation is saved** (`lib/memory.ts`): the transcript autosaves every few seconds, and
+  each session is tagged by book, chapter and verse, from the passages the persona looks up and the
+  references said in the conversation (`lib/references.ts`).
+- **Notes after each session** (`lib/summarize.ts`): when a call ends, Claude writes a short summary,
+  what you noticed, and the questions left open. Sessions whose notes were missed (tab closed, key
+  not set yet) are caught up later.
+- **Picking up where you left off:** at the start of a call the persona gets the notes from your
+  last few sessions (through `conversation.append("thinking", …)`, so the reviewed persona prompt
+  doesn't change each time). When it looks up a passage you studied before, the notes from those
+  sessions come back with the text.
+- **Past sessions:** say "what have we studied before?" (the `list_past_sessions` tool) or "what did
+  we say about John 3 last time?" (`recall_notes`), or open **Past sessions** at the top of the page.
+
+To switch it on, add `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `ANTHROPIC_API_KEY` in Vercel and
+redeploy. Without them, nothing changes. In local development the database is a `local.db` file.
+Notes cost a few cents per conversation with the default model; set `SUMMARY_MODEL=claude-haiku-5-5`
+for much less.
+
 ## Customize
 
 - **Personality and study style:** edit `systemPrompt()` in `lib/persona.ts`. Nuance reviews every
