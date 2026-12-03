@@ -1,0 +1,83 @@
+# Scripture Companion
+
+Ponder Bible scripture in a live voice conversation with an AI study partner, built on
+[Nuance Labs](https://docs.nuancelabs.ai/setup) **Nuance Live** (a real-time talking AI persona
+with a face and a voice).
+
+- **Voice and video call.** You talk; the persona answers out loud on screen. Your camera stays off.
+- **Reflective study partner.** It asks open questions, shares historical and literary context,
+  presents different readings fairly, and doesn't preach or push one tradition.
+- **Exact scripture.** When you ask for a passage, the persona looks it up (World English Bible by
+  default, or King James Version) instead of quoting from memory. The text also appears on the page
+  so you can read along.
+- **Live transcript** of the conversation, a "pause my mic" button for quiet thinking, and a time limit
+  per conversation to protect your credits.
+
+## How it works
+
+```
+Browser (components/StudyCall.tsx)            Your server (Next.js)                 Nuance / bible-api.com
+──────────────────────────────────            ─────────────────────                 ──────────────────────
+Start ──POST /api/nuance-token──────────────► mints a one-time session token ─────► POST /session-tokens
+                                              (persona prompt + lookup tool,        (uses NUANCE_API_KEY)
+                                               lib/persona.ts)
+@nuancelabs/js-sdk joins the call ◄────────── { token }
+   …you talk…
+persona calls lookup_passage ──GET /api/verse► looks up the passage (lib/bible.ts) ─► bible-api.com
+sendToolResult(text) ◄──────────────────────── { reference, translation, text }
+persona reads it aloud and asks what you notice
+```
+
+The secret API key (`nk_…`) only lives on the server. The browser only ever sees single-use session
+tokens (`st_…`).
+
+## Set up
+
+1. **Get a Nuance API key.** Sign in to the Nuance platform, accept the API Developer Agreement and
+   Acceptable Use Policy, verify your phone number, then create an API key. (The platform's
+   Playground lets you try a persona before writing any code.)
+2. **Install** (Node.js 20 or newer):
+   ```bash
+   cd bible-companion
+   npm install
+   cp .env.example .env.local
+   ```
+3. **Fill in `.env.local`:**
+   | Variable | What it is |
+   | --- | --- |
+   | `NUANCE_API_KEY` | Your secret key, `nk_…`. Never commit it. |
+   | `APP_PASSCODE` | A passphrase you type on the page before starting, so strangers can't spend your credits. Required in production. |
+   | `PERSONA_ID` | The persona's face and voice: `sam`, `sonia` or `mira`. |
+   | `PERSONA_NAME` | What the persona calls itself. |
+   | `MAX_SESSION_SECONDS` | Longest one conversation may run (default 1200 = 20 minutes). |
+4. **Run it:**
+   ```bash
+   npm run dev
+   ```
+   Open http://localhost:3000, allow the microphone, and press **Start conversation**. Browsers only
+   give microphone access on `https://` or `localhost`.
+
+## Deploy (Vercel)
+
+1. Push this repository to GitHub and import it at vercel.com, with **Root Directory** set to
+   `bible-companion`.
+2. Add `NUANCE_API_KEY`, `APP_PASSCODE`, `PERSONA_ID`, `PERSONA_NAME` and `MAX_SESSION_SECONDS` under
+   Project → Settings → Environment Variables.
+3. Deploy. Vercel serves over HTTPS, which the microphone needs.
+
+## Customize
+
+- **Personality and study style:** edit `systemPrompt()` in `lib/persona.ts`. Keep it in plain spoken
+  sentences and a few thousand characters at most; Nuance refuses prompts that are too long.
+- **Translations:** `lib/translations.ts` lists what the lookup tool may request from bible-api.com.
+  Only public-domain translations are free; ESV, NIV and others need their own licensed API.
+- **Calmer or livelier face:** `expressiveness` in `sessionTokenRequest()` (0 to 2).
+
+## Good to know
+
+- Each conversation spends Nuance credits for the time it runs, and your plan limits how many can run
+  at once and start per hour. The page asks for a new token only when you press Start.
+- The persona is an AI. It can be wrong, and it isn't a pastor or counselor. The page says so.
+- bible-api.com is a free community service with rate limits (about 15 requests per 30 seconds).
+- Typed input is deliberately left out: the app is voice only for now. Nuance supports typed messages
+  (`response.item.create`) if you want to add a text box later.
