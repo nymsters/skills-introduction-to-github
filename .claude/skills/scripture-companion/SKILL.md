@@ -31,7 +31,7 @@ Owner's setup status:
 - Vercel env vars set: `NUANCE_API_KEY`, `APP_PASSCODE`, `PERSONA_ID`, `PERSONA_NAME`, `MAX_SESSION_SECONDS`.
 - The owner reports the Turso and Anthropic keys are added and redeployed, but this **has not been verified end to end**. To check: hold a call of a minute or more, then open Past sessions. "No sessions yet" or real notes means it works. "Memory isn't switched on yet" means the Turso env vars are missing. "Notes will be written soon" means the Anthropic key or credits aren't working.
 - Anthropic Console: adding funds was blocked by "Teams cannot upgrade to prepaid without submitting a T&S Questionnaire answer". The advice: if the Console organization isn't a personal one, make a personal organization, fund it, and use a key from it. Ask the owner whether this was resolved.
-- Last known problem: "Too many conversations started this hour" — Nuance's hourly start limit, worn down by a night of testing. It clears on its own within an hour.
+- Last known problem: after a night's rest the app still said "Too many conversations started this hour". Cause: the token route showed that message for **every** 429, including `credits_spent` (daily credits used up). PR #10 fixes the messages: they now follow Nuance's error `code` and say when to try again. Most likely the daily credits were spent during late-night testing (after the 6 PM Central reset). The exact code is in the Vercel logs (`POST /session-tokens answered 429: {...}`).
 
 Offered but not built yet:
 - Show the time a new call can start (from `retry_after_seconds`), and stop the SDK's automatic retries from using up hourly starts.
@@ -116,8 +116,9 @@ Owner's dashboards:
 |---|---|---|
 | "Nuance didn't accept the API key" | Wrong or mangled `NUANCE_API_KEY` | Copy a fresh key into Vercel, then redeploy |
 | "Nuance refused the persona's setup" | AUP review refused the prompt or tools (400) | Read the Vercel logs for the reason, then reword `lib/persona.ts` |
-| "Too many conversations started this hour" | Hourly start limit | Wait up to an hour; don't keep pressing Begin |
-| "Today's conversation credits are used up" | Daily credits spent | They return at midnight UTC (6 PM Central) |
+| "Too many conversations were started in the last hour. Try again in about N minutes" | Hourly start limit (`start_limit`) | Wait the time shown; don't keep pressing Begin |
+| "Today's conversation time is used up…" | Daily credits spent (`credits_spent`) | They return at midnight UTC (6 PM Central), or add credits on the Nuance platform |
+| Old message "Too many conversations started this hour" | Before PR #10 this was shown for any 429 | Check the Vercel logs for the real `code` |
 | "Another conversation is still running" | An old call holds the only spot | Close other tabs and wait a few minutes |
 | Past sessions: "Memory isn't switched on yet" | Turso env vars missing | Add them, then redeploy |
 | Past sessions: "Notes will be written soon" | No Anthropic key or no credits | Fix the key or credits. Notes catch up on their own |
