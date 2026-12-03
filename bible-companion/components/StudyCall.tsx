@@ -183,7 +183,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
           void conversation.sendInterfaceEvent({
             type: "response.create",
             response: {
-              instructions: "Greet the user warmly, introduce yourself, and ask what passage or question they'd like to ponder today.",
+              instructions: "Greet the user warmly, introduce yourself, and ask which passage they'd like to explore today.",
             },
           });
           break;

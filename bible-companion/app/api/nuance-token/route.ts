@@ -62,9 +62,11 @@ export async function POST(request: Request): Promise<Response> {
     const message =
       response.status === 401
         ? "Nuance didn't accept the API key. Check NUANCE_API_KEY in your Vercel settings, then redeploy."
-        : response.status === 429
-          ? "Too many conversations started this hour. Try again later."
-          : "Couldn't start a conversation.";
+        : response.status === 400
+          ? "Nuance refused the persona's setup (see the Vercel logs for why)."
+          : response.status === 429
+            ? "Too many conversations started this hour. Try again later."
+            : "Couldn't start a conversation.";
     return new Response(message, { status: response.status === 429 ? 429 : 502 });
   }
 

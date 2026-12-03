@@ -5,8 +5,10 @@ Ponder Bible scripture in a live voice conversation with an AI study partner, bu
 with a face and a voice).
 
 - **Voice and video call.** You talk; the persona answers out loud on screen. Your camera stays off.
-- **Reflective study partner.** It asks open questions, shares historical and literary context,
-  presents different readings fairly, and doesn't preach or push one tradition.
+- **Bible study partner.** It asks open questions about the text, shares historical and literary
+  context, and presents different traditions' readings fairly. Nuance's Acceptable Use Policy doesn't
+  allow personas that give religious, spiritual or mental health guidance, so the persona sticks to
+  studying the text and points people to a pastor or someone they trust for personal guidance.
 - **Exact scripture.** When you ask for a passage, the persona looks it up (World English Bible by
   default, or King James Version) instead of quoting from memory. The text also appears on the page
   so you can read along.
@@ -67,7 +69,9 @@ tokens (`st_…`).
 
 ## Customize
 
-- **Personality and study style:** edit `systemPrompt()` in `lib/persona.ts`. Keep it in plain spoken
+- **Personality and study style:** edit `systemPrompt()` in `lib/persona.ts`. Nuance reviews every
+  new prompt against its Acceptable Use Policy (a refused prompt shows as a 400 in the Vercel logs),
+  and limits how many new setups it reviews per day, so change it sparingly. Keep it in plain spoken
   sentences and a few thousand characters at most; Nuance refuses prompts that are too long.
 - **Translations:** `lib/translations.ts` lists what the lookup tool may request from bible-api.com.
   Only public-domain translations are free; ESV, NIV and others need their own licensed API.

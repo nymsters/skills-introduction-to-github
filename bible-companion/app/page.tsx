@@ -12,7 +12,7 @@ export default function Home() {
       <header className="masthead">
         <h1>Scripture Companion</h1>
         <p>
-          Talk with {name}, a reflective study partner, about any passage. Ask to read a passage and the exact text
+          Explore any Bible passage with {name}, an AI study partner. Ask to read a passage and the exact text
           appears below from the World English Bible or King James Version.
         </p>
       </header>
