@@ -59,18 +59,70 @@ export async function POST(request: Request): Promise<Response> {
       `POST /session-tokens answered ${response.status}: ${detail} ` +
         `(key used: nk_…${apiKey.slice(-4)}, ${apiKey.length} characters)`,
     );
-    const message =
-      response.status === 401
-        ? "Nuance didn't accept the API key. Check NUANCE_API_KEY in your Vercel settings, then redeploy."
-        : response.status === 400
-          ? "Nuance refused the persona's setup (see the Vercel logs for why)."
-          : response.status === 429
-            ? "Too many conversations started this hour. Try again later."
-            : "Couldn't start a conversation.";
-    return new Response(message, { status: response.status === 429 ? 429 : 502 });
+    const { message, status } = refusalMessage(response.status, detail);
+    return new Response(message, { status });
   }
 
   const { token, warnings } = (await response.json()) as SessionTokenResponse;
   if (warnings?.length) console.warn("Nuance token warnings:", warnings);
   return Response.json({ token }, { headers: { "Cache-Control": "no-store" } });
+}
+
+type NuanceError = { code?: unknown; retry_after_seconds?: unknown; renews_at?: unknown; detail?: unknown };
+
+/** "in about 40 minutes", "in about 3 hours" */
+function waitText(seconds: number): string {
+  if (seconds < 90) return "in about a minute";
+  if (seconds < 90 * 60) return `in about ${Math.round(seconds / 60)} minutes`;
+  return `in about ${Math.round(seconds / 3600)} hours`;
+}
+
+/** Nuance's times carry no offset and are UTC. */
+function secondsUntil(utc: string): number | null {
+  const time = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(utc) ? utc : `${utc}Z`);
+  return Number.isFinite(time) ? Math.max(0, (time - Date.now()) / 1000) : null;
+}
+
+/** A plain-language reason for a refused token, chosen by Nuance's error code. */
+function refusalMessage(status: number, body: string): { message: string; status: number } {
+  let error: NuanceError = {};
+  try {
+    error = JSON.parse(body) as NuanceError;
+  } catch {
+    /* not JSON */
+  }
+  const code = typeof error.code === "string" ? error.code : "";
+  const retry = typeof error.retry_after_seconds === "number" ? error.retry_after_seconds : null;
+
+  if (code === "credits_spent") {
+    const until = typeof error.renews_at === "string" ? secondsUntil(error.renews_at) : null;
+    return {
+      status: 429,
+      message: `Today's conversation time is used up. It renews at midnight UTC${until !== null ? ` (${waitText(until)})` : ""}.`,
+    };
+  }
+  if (code === "start_limit") {
+    return {
+      status: 429,
+      message: `Too many conversations were started in the last hour. Try again ${retry !== null ? waitText(retry) : "later"}.`,
+    };
+  }
+  if (code === "concurrency_limit" || status === 409) {
+    return { status: 409, message: "Another conversation is still running. Close other tabs with this app, wait a minute, then try again." };
+  }
+  if (code === "busy" || code === "capacity_unavailable") {
+    return { status: 503, message: `Nuance is busy right now. Try again ${retry !== null ? waitText(retry) : "in a minute"}.` };
+  }
+  if (code === "legal_required") {
+    return { status: 403, message: "Your Nuance account needs to accept the developer agreement: sign in at platform.nuancelabs.ai." };
+  }
+  if (code === "organization_paused" || code === "organization_suspended" || code === "policy_curfew") {
+    return { status: 403, message: "Nuance has paused new conversations for this account. The Vercel logs say why." };
+  }
+  if (status === 401) {
+    return { status: 502, message: "Nuance didn't accept the API key. Check NUANCE_API_KEY in your Vercel settings, then redeploy." };
+  }
+  if (status === 400) return { status: 502, message: "Nuance refused the persona's setup (see the Vercel logs for why)." };
+  if (status === 429) return { status: 429, message: `Nuance turned the conversation away (${code || "limit reached"}). Try again later.` };
+  return { status: 502, message: `Couldn't start a conversation (Nuance answered ${status}${code ? `, ${code}` : ""}).` };
 }
