@@ -295,6 +295,10 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
           <audio ref={audioRef} autoPlay />
           {!presented && (
             <div className="video-placeholder">
+              <svg className="placeholder-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" />
+                <path d="M12 6v13" />
+              </svg>
               <p className="placeholder-title">{live ? status || "Connecting…" : `Ponder scripture with ${personaName}`}</p>
               {!live && <p className="placeholder-sub">A quiet, voice conversation. Your camera stays off.</p>}
             </div>
@@ -328,7 +332,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
             </>
           ) : (
             <button type="button" className="primary" onClick={() => void start()}>
-              Start conversation
+              Begin conversation
             </button>
           )}
         </div>
@@ -362,17 +366,32 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         )}
       </section>
 
-      <section className="panel passages" aria-label="Passages">
-        <h2>Passages</h2>
+      <section className="manuscript passages" aria-label="Passages">
         {passages.length === 0 ? (
-          <p className="empty">Ask for a passage, like “Let’s read Psalm 23”, and it will appear here to read along.</p>
+          <div className="page-empty">
+            <h2>Your passage will appear here</h2>
+            <div className="rule" />
+            <p>
+              Ask {personaName} to read something, such as “Let’s read Psalm 23” or “Can we look at the parable of the
+              prodigal son?”, and the exact text appears on this page so you can read along.
+            </p>
+          </div>
         ) : (
-          passages.map((p) => (
-            <article key={p.id} className="passage">
-              <h3>
-                {p.reference} <span className="translation">{p.translation}</span>
-              </h3>
-              <p>{p.text}</p>
+          passages.map((p, index) => (
+            <article key={p.id} className={index === 0 ? "passage current" : "passage earlier"}>
+              <header className="passage-head">
+                {index === 0 ? <h2>{p.reference}</h2> : <h3>{p.reference}</h3>}
+                <span className="translation">{p.translation}</span>
+              </header>
+              {index === 0 && <div className="rule" />}
+              {index === 0 ? (
+                <p className="passage-text">
+                  <span className="dropcap">{p.text.charAt(0)}</span>
+                  {p.text.slice(1)}
+                </p>
+              ) : (
+                <p className="passage-text">{p.text}</p>
+              )}
               {p.endsAt && <p className="more">Continues after {p.endsAt}…</p>}
             </article>
           ))

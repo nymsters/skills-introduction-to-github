@@ -10,11 +10,14 @@ export default function Home() {
   return (
     <main className="page">
       <header className="masthead">
-        <h1>Scripture Companion</h1>
-        <p>
-          Explore any Bible passage with {name}, an AI study partner. Ask to read a passage and the exact text
-          appears below from the World English Bible or King James Version.
-        </p>
+        <div className="brand">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" />
+            <path d="M12 6v13" />
+          </svg>
+          <h1>Scripture Companion</h1>
+        </div>
+        <p className="tagline">Read slowly. Notice. Wonder together.</p>
       </header>
       <StudyCall
         personaName={name}
@@ -22,8 +25,8 @@ export default function Home() {
         maxSessionSeconds={Number.isFinite(maxSeconds) && maxSeconds > 0 ? maxSeconds : 1200}
       />
       <footer className="footnote">
-        {name} is an AI. It can be wrong, and it isn’t a pastor, counselor or substitute for your own community.
-        Scripture text: World English Bible and King James Version (public domain), via bible-api.com.
+        {name} is an AI study partner. It can be wrong, and it isn’t a pastor, counselor or substitute for your own
+        community. Scripture text: World English Bible and King James Version (public domain), via bible-api.com.
       </footer>
     </main>
   );
