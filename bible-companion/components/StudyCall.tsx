@@ -84,7 +84,9 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
   const audioRef = useRef<HTMLAudioElement>(null);
   const conversationRef = useRef<Conversation | null>(null);
   const passcodeRef = useRef("");
-  const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const transcriptRef = useRef<HTMLElement>(null);
+  // Follow new words only while the reader is at the bottom of the transcript.
+  const followTranscriptRef = useRef(true);
 
   const [passcode, setPasscode] = useState("");
   const [state, setState] = useState<ConversationStateValue>("idle");
@@ -110,7 +112,9 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
   }, [secondsLeft === null, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    // Scroll the transcript box itself, never the page, so you can read elsewhere.
+    const box = transcriptRef.current;
+    if (box && followTranscriptRef.current) box.scrollTop = box.scrollHeight;
   }, [lines]);
 
   const runTool = useCallback(async (call: ToolCall): Promise<ToolOutput> => {
@@ -260,6 +264,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
     setError("");
     setStatus("Connecting…");
     setLines([]);
+    followTranscriptRef.current = true;
     setMuted(false);
     try {
       await conversation.connect();
@@ -333,7 +338,15 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         </p>
       </section>
 
-      <section className="panel transcript" aria-label="Transcript">
+      <section
+        ref={transcriptRef}
+        className="panel transcript"
+        aria-label="Transcript"
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          followTranscriptRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        }}
+      >
         <h2>Conversation</h2>
         {lines.length === 0 ? (
           <p className="empty">What you and {personaName} say will appear here.</p>
@@ -347,7 +360,6 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
             ))}
           </ol>
         )}
-        <div ref={transcriptEndRef} />
       </section>
 
       <section className="panel passages" aria-label="Passages">
