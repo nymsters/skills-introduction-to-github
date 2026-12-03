@@ -1,31 +1,22 @@
+/* Option A: Illuminated. Parchment, manuscript serif, a gold accent. */
 :root {
-  --bg: #f7f3ec;
-  --surface: #fffdf9;
-  --ink: #2a2620;
-  --muted: #6f675b;
-  --line: #e4dccd;
-  --accent: #8a5a2b;
-  --accent-ink: #ffffff;
-  --you: #efe7d9;
-  --danger: #a33a2c;
-  --video-bg: #2b2722;
+  --parchment: #f4ecdc;
+  --page: #fffaf0;
+  --panel: #fbf6ea;
+  --ink: #2e2418;
+  --muted: #6b5838;
+  --line: #e2d3b5;
+  --rule: #d9c7a3;
+  --gold: #9a6b2a;
+  --gold-deep: #7a531e;
+  --on-gold: #fffaf0;
+  --frame: #3a2e1f;
+  --frame-ink: #e9dcc0;
+  --frame-muted: #c9b893;
+  --danger: #9b3324;
+  --serif: "EB Garamond", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: Lato, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1916;
-    --surface: #24211d;
-    --ink: #ece6dc;
-    --muted: #a99f90;
-    --line: #3a352e;
-    --accent: #d39a5c;
-    --accent-ink: #1b1916;
-    --you: #302b25;
-    --danger: #e0725f;
-    --video-bg: #121110;
-    color-scheme: dark;
-  }
 }
 
 * {
@@ -34,61 +25,102 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--parchment);
   color: var(--ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--sans);
   line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
 }
 
 .page {
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 16px 40px;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px
+    max(16px, env(safe-area-inset-left));
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding: 36px 48px 48px;
+  }
+}
+
+/* Masthead */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
 }
 
 .masthead h1 {
-  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
   font-weight: 500;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
-  margin: 0 0 4px;
+  font-size: clamp(1.7rem, 5vw, 2.15rem);
+  letter-spacing: 0.3px;
 }
 
-.masthead p {
-  margin: 0 0 20px;
+.tagline {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
   color: var(--muted);
-  max-width: 62ch;
 }
 
+/* Layout: phone = one column (video, passage, conversation); desktop = two columns. */
 .study {
   display: grid;
-  gap: 16px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "stage"
+    "passages"
+    "transcript";
+}
+
+.stage {
+  grid-area: stage;
+}
+.transcript {
+  grid-area: transcript;
+}
+.passages {
+  grid-area: passages;
 }
 
 @media (min-width: 900px) {
   .study {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 20px 36px;
+    grid-template-columns: 380px minmax(0, 1fr);
     grid-template-areas:
-      "stage transcript"
-      "passages passages";
-  }
-  .stage {
-    grid-area: stage;
-  }
-  .transcript {
-    grid-area: transcript;
-  }
-  .passages {
-    grid-area: passages;
+      "stage passages"
+      "transcript passages";
+    align-items: start;
   }
 }
 
+/* Persona video in a gilded frame */
 .video-frame {
   position: relative;
   aspect-ratio: 4 / 3;
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
-  background: var(--video-bg);
+  background: var(--frame);
+  border: 6px double var(--gold);
 }
 
 .video-frame video {
@@ -106,51 +138,84 @@ body {
 .video-placeholder {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-align: center;
-  padding: 24px;
-  color: #efe7d9;
+  padding: 20px;
+  color: var(--frame-ink);
+}
+
+.placeholder-icon {
+  color: var(--frame-muted);
 }
 
 .placeholder-title {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--serif);
   font-size: 1.3rem;
   margin: 0;
 }
 
 .placeholder-sub {
-  margin: 6px 0 0;
-  opacity: 0.75;
-  font-size: 0.95rem;
+  margin: 0;
+  color: var(--frame-muted);
+  font-size: 0.9rem;
 }
 
+/* Controls */
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 button,
 .passcode {
   font: inherit;
-  border-radius: 999px;
+  font-size: 1rem;
+  border-radius: 4px;
+  min-height: 48px;
   padding: 10px 18px;
-  border: 1px solid var(--line);
-  min-height: 44px;
 }
 
 .passcode {
-  flex: 1 1 180px;
-  background: var(--surface);
+  flex: 1 1 100%;
+  border: 1px solid #b59a68;
+  background: var(--page);
   color: var(--ink);
 }
 
 button {
   cursor: pointer;
-  background: var(--surface);
+  border: 1px solid #b59a68;
+  background: transparent;
   color: var(--ink);
+}
+
+button.primary {
+  flex: 1 1 auto;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 700;
+}
+
+button.primary:hover {
+  background: var(--gold-deep);
+}
+
+button.secondary {
+  flex: 1 1 auto;
+}
+
+button.danger {
+  flex: 1 1 auto;
+  border-color: var(--danger);
+  color: var(--danger);
+  font-weight: 700;
 }
 
 button:disabled {
@@ -158,26 +223,15 @@ button:disabled {
   cursor: default;
 }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-button.danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
 button:focus-visible,
 .passcode:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
 .status {
   min-height: 1.5em;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
 }
@@ -190,17 +244,20 @@ button:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
+/* Conversation */
 .panel {
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 4px;
+  padding: 16px 18px;
 }
 
 .panel h2 {
-  font-size: 0.8rem;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   color: var(--muted);
   margin: 0 0 12px;
 }
@@ -211,8 +268,9 @@ button:focus-visible,
 }
 
 .transcript {
-  max-height: 520px;
+  max-height: 420px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .transcript ol {
@@ -220,63 +278,140 @@ button:focus-visible,
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .transcript li {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
-}
-
-.transcript li.you {
-  background: var(--you);
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.5;
 }
 
 .transcript .who {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
+  margin-right: 6px;
   color: var(--muted);
 }
 
-.passage + .passage {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 16px;
+.transcript li.persona .who {
+  color: var(--gold-deep);
 }
 
-.passage h3 {
-  font-family: Georgia, "Times New Roman", serif;
+/* The manuscript page that holds passages */
+.manuscript {
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 28px 22px;
+  box-shadow:
+    0 1px 0 var(--line),
+    0 12px 30px rgba(70, 50, 20, 0.08);
+}
+
+@media (min-width: 900px) {
+  .manuscript {
+    padding: 44px 56px;
+    min-height: 100%;
+  }
+}
+
+.rule {
+  width: 80px;
+  height: 2px;
+  background: var(--gold);
+  margin: 14px 0 18px;
+}
+
+.page-empty h2 {
+  margin: 0;
+  font-family: var(--serif);
   font-weight: 500;
-  font-size: 1.15rem;
-  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
 }
 
-.passage .translation {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.78rem;
+.page-empty p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.7;
   color: var(--muted);
-  margin-left: 6px;
+  max-width: 34em;
 }
 
-.passage p {
-  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+.passage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.passage-head h2,
+.passage-head h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+}
+
+.passage-head h2 {
+  font-size: clamp(1.9rem, 5vw, 2.5rem);
+}
+
+.passage-head h3 {
+  font-size: 1.35rem;
+}
+
+.translation {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.passage-text {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--ink);
+  max-width: 36em;
+}
+
+.passage.current .passage-text {
+  font-size: clamp(1.2rem, 3.4vw, 1.45rem);
+  line-height: 1.75;
+}
+
+.dropcap {
+  float: left;
+  font-size: 4.2em;
+  line-height: 0.82;
+  padding: 0.08em 0.12em 0 0;
+  color: var(--gold);
+}
+
+.passage.earlier {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.passage.earlier .passage-text {
+  margin-top: 8px;
   font-size: 1.08rem;
   line-height: 1.7;
-  margin: 0;
-  max-width: 70ch;
+  color: #4a3a22;
 }
 
-.passage .more {
-  font-family: inherit;
-  font-size: 0.9rem;
+.more {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
   color: var(--muted);
-  margin-top: 6px;
 }
 
 .footnote {
-  margin-top: 24px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
   color: var(--muted);
   font-size: 0.85rem;
   max-width: 75ch;
