@@ -416,3 +416,88 @@ button:focus-visible,
   font-size: 0.85rem;
   max-width: 75ch;
 }
+
+/* Past sessions */
+.masthead-nav {
+  display: flex;
+  gap: 18px;
+  font-size: 0.95rem;
+}
+
+.masthead-nav a {
+  color: var(--gold-deep);
+  font-weight: 700;
+  text-decoration: none;
+  padding: 10px 0;
+}
+
+.masthead-nav a:hover,
+.masthead-nav a:focus-visible {
+  text-decoration: underline;
+}
+
+.session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  max-width: 860px;
+}
+
+.session h2 {
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+}
+
+.session h3 {
+  margin: 18px 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.session-summary,
+.session ul {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.65;
+  max-width: 38em;
+}
+
+.session-summary {
+  margin: 0;
+}
+
+.session ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.transcript-toggle {
+  margin-top: 18px;
+}
+
+.session-transcript {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  font-size: 0.98rem;
+}
+
+.session-transcript .who {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.session-transcript li.persona .who {
+  color: var(--gold-deep);
+}
+
+.sessions-gate {
+  max-width: 480px;
+}

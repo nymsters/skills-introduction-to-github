@@ -15,7 +15,12 @@ import {
   type ToolCall,
   type ToolOutput,
 } from "@nuancelabs/js-sdk";
-import { LOOKUP_PASSAGE_TOOL_NAME, isTranslationId } from "@/lib/translations";
+import {
+  LIST_PAST_SESSIONS_TOOL_NAME,
+  LOOKUP_PASSAGE_TOOL_NAME,
+  RECALL_NOTES_TOOL_NAME,
+  isTranslationId,
+} from "@/lib/translations";
 
 type Line = { id: string; who: "you" | "persona"; text: string; open?: boolean };
 type Passage = { id: string; reference: string; translation: string; text: string; endsAt?: string };
@@ -55,6 +60,25 @@ function clientId(): string {
   return id;
 }
 
+/** The transcript as the server stores it. */
+function toMessages(lines: Line[]) {
+  return lines.map((line) => ({ speaker: line.who, text: line.text })).filter((m) => m.text.trim() !== "");
+}
+
+/** Fetch JSON, or null when anything goes wrong: memory must never break a call. */
+async function getJson<T>(url: string, passcode: string): Promise<T | null> {
+  try {
+    const response = await fetch(url, { headers: { "x-app-passcode": passcode } });
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+const GREETING = "Greet the user warmly, introduce yourself, and ask which passage they'd like to explore today.";
+const GREETING_WITH_NOTES =
+  "Greet the user warmly by introducing yourself, mention in one sentence where you left off last time based on your notes from earlier sessions, then ask whether they'd like to pick that up or explore something new today.";
+
 function friendlyError(error: unknown): string {
   if (error instanceof MediaAccessError) {
     return error.reason === "permission-denied"
@@ -87,6 +111,11 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
   const transcriptRef = useRef<HTMLElement>(null);
   // Follow new words only while the reader is at the bottom of the transcript.
   const followTranscriptRef = useRef(true);
+  // Memory: the saved session for this call and the notes from earlier ones.
+  const sessionIdRef = useRef<string | null>(null);
+  const notesRef = useRef<Promise<string> | null>(null);
+  const linesRef = useRef<Line[]>([]);
+  const savedRef = useRef("");
 
   const [passcode, setPasscode] = useState("");
   const [state, setState] = useState<ConversationStateValue>("idle");
@@ -111,6 +140,46 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
     return () => clearInterval(timer);
   }, [secondsLeft === null, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Autosave the transcript a few seconds after it changes.
+  useEffect(() => {
+    linesRef.current = lines;
+    const id = sessionIdRef.current;
+    if (!id || lines.length === 0) return;
+    const timer = setTimeout(() => {
+      const body = JSON.stringify({ messages: toMessages(lines) });
+      if (body === savedRef.current) return;
+      savedRef.current = body;
+      void fetch(`/api/sessions/${id}/messages`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "x-app-passcode": passcodeRef.current },
+        body,
+      }).catch(() => undefined);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [lines]);
+
+  /** Saves the last words and asks the server to write this session's notes. */
+  const finishSession = useCallback((reason: string) => {
+    const id = sessionIdRef.current;
+    if (!id) return;
+    sessionIdRef.current = null;
+    const body = JSON.stringify({ reason, messages: toMessages(linesRef.current) });
+    void fetch(`/api/sessions/${id}/end`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-app-passcode": passcodeRef.current },
+      body,
+      // Lets the save finish even if the page is closing (small bodies only).
+      keepalive: body.length < 60000,
+    }).catch(() => undefined);
+  }, []);
+
+  // Closing the tab mid-call: still save the conversation.
+  useEffect(() => {
+    const onHide = () => finishSession("closed");
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, [finishSession]);
+
   useEffect(() => {
     // Scroll the transcript box itself, never the page, so you can read elsewhere.
     const box = transcriptRef.current;
@@ -119,17 +188,31 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
 
   const runTool = useCallback(async (call: ToolCall): Promise<ToolOutput> => {
     const args = call.arguments ?? {};
+    const sessionId = sessionIdRef.current;
+    if (call.name === RECALL_NOTES_TOOL_NAME || call.name === LIST_PAST_SESSIONS_TOOL_NAME) {
+      const query = new URLSearchParams(
+        call.name === RECALL_NOTES_TOOL_NAME
+          ? { scope: "passage", reference: typeof args.reference === "string" ? args.reference : "" }
+          : { scope: "list" },
+      );
+      if (sessionId) query.set("sessionId", sessionId);
+      const result = await getJson<{ enabled: boolean; notes: string; error?: string }>(`/api/memory?${query}`, passcodeRef.current);
+      if (!result) return { error: { message: "The saved notes couldn't be reached." } };
+      if (!result.enabled) return { notes: "Saved notes aren't switched on for this app yet, so there's nothing to look back on." };
+      return result.error ? { error: { message: result.error } } : { notes: result.notes };
+    }
     if (call.name !== LOOKUP_PASSAGE_TOOL_NAME || typeof args.reference !== "string") {
       return { error: { message: `Can't run ${call.name} with these arguments.` } };
     }
     const translation = isTranslationId(args.translation) ? args.translation : "web";
     const query = new URLSearchParams({ reference: args.reference, translation });
+    if (sessionId) query.set("sessionId", sessionId);
     try {
       const response = await fetch(`/api/verse?${query}`, {
         headers: { "x-app-passcode": passcodeRef.current },
       });
       const result = (await response.json()) as
-        | { ok: true; reference: string; translation: string; text: string; truncated: boolean; endsAt?: string }
+        | { ok: true; reference: string; translation: string; text: string; truncated: boolean; endsAt?: string; past_notes?: string }
         | { ok: false; message: string };
       if (!result.ok) return { error: { message: result.message } };
       setPassages((list) => [
@@ -184,12 +267,15 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         case "avatar-presented":
           setPresented(true);
           setStatus("");
-          void conversation.sendInterfaceEvent({
-            type: "response.create",
-            response: {
-              instructions: "Greet the user warmly, introduce yourself, and ask which passage they'd like to explore today.",
-            },
-          });
+          void (async () => {
+            // Give the persona its notes from earlier sessions before it speaks.
+            const notes = (await notesRef.current?.catch(() => "")) ?? "";
+            if (notes) await conversation.append("thinking", notes.slice(0, 2000)).catch(() => undefined);
+            await conversation.sendInterfaceEvent({
+              type: "response.create",
+              response: { instructions: notes ? GREETING_WITH_NOTES : GREETING },
+            });
+          })();
           break;
         case "time-remaining":
           setSecondsLeft(event.secondsRemaining);
@@ -207,6 +293,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
                 : "The conversation has ended.",
           );
           setLines((all) => all.map((line) => ({ ...line, open: false })));
+          finishSession(event.reason);
           break;
       }
     });
@@ -252,7 +339,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
       void conversation.disconnect();
       conversationRef.current = null;
     };
-  }, [maxSessionSeconds, personaName, runTool]);
+  }, [maxSessionSeconds, personaName, runTool, finishSession]);
 
   const start = async () => {
     const conversation = conversationRef.current;
@@ -264,13 +351,29 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
     setError("");
     setStatus("Connecting…");
     setLines([]);
+    linesRef.current = [];
+    savedRef.current = "";
     followTranscriptRef.current = true;
     setMuted(false);
+    // Start a saved session and fetch the notes from earlier ones while the call connects.
+    const passcode = passcodeRef.current;
+    sessionIdRef.current = null;
+    notesRef.current = (async () => {
+      const session = await fetch("/api/sessions", { method: "POST", headers: { "x-app-passcode": passcode } })
+        .then((r) => (r.ok ? (r.json() as Promise<{ sessionId: string | null }>) : null))
+        .catch(() => null);
+      sessionIdRef.current = session?.sessionId ?? null;
+      const query = new URLSearchParams({ scope: "recent" });
+      if (session?.sessionId) query.set("sessionId", session.sessionId);
+      const memory = await getJson<{ notes: string }>(`/api/memory?${query}`, passcode);
+      return memory?.notes ?? "";
+    })();
     try {
       await conversation.connect();
     } catch (e) {
       setStatus("");
       setError(friendlyError(e));
+      void notesRef.current?.then(() => finishSession("not-started"));
     }
   };
 

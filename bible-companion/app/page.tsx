@@ -1,3 +1,4 @@
+import Link from "next/link";
 import StudyCall from "@/components/StudyCall";
 import { personaName } from "@/lib/persona";
 
@@ -18,6 +19,9 @@ export default function Home() {
           <h1>Scripture Companion</h1>
         </div>
         <p className="tagline">Read slowly. Notice. Wonder together.</p>
+        <nav className="masthead-nav">
+          <Link href="/sessions">Past sessions</Link>
+        </nav>
       </header>
       <StudyCall
         personaName={name}

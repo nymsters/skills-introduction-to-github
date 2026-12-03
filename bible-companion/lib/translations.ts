@@ -13,3 +13,6 @@ export type TranslationId = keyof typeof TRANSLATIONS;
 export function isTranslationId(value: unknown): value is TranslationId {
   return typeof value === "string" && Object.hasOwn(TRANSLATIONS, value);
 }
+
+export const RECALL_NOTES_TOOL_NAME = "recall_notes";
+export const LIST_PAST_SESSIONS_TOOL_NAME = "list_past_sessions";
