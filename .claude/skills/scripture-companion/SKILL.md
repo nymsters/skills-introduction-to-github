@@ -22,7 +22,7 @@ A web app where the owner talks by voice with **Sam**, an AI Bible study partner
 ## Current state (as of 2026-12-03)
 
 Working and deployed:
-- Voice and video call with Sam. The user's camera stays off; voice only, with no typed input.
+- Voice and video call with Sam, with no typed input. The user's camera starts off. A **Turn on my camera** button (PR #11) lets Sam see them, and their own video shows small in the corner of Sam's frame. Sam's prompt says it can see them when the camera is on, and not to comment on appearance. That prompt change means one new Nuance review.
 - Passage lookup: Sam never quotes from memory. A tool fetches the exact text (World English Bible by default, or King James) and shows it on the page.
 - "Illuminated" design: parchment, gold and EB Garamond. Installable on phones.
 - Memory (PR #9, merged): every call is saved and tagged by book, chapter and verse. After a call, Claude writes a summary, observations and open questions. New calls start with recent notes. Sam can list past sessions or recall notes by voice. There is a **Past sessions** page.
@@ -86,6 +86,11 @@ Owner's dashboards:
 - Deployments: https://vercel.com/sola-scriptura1/skills-introduction-to-github/deployments
 - Logs: https://vercel.com/sola-scriptura1/skills-introduction-to-github/logs
 - Vercel's Root Directory is `bible-companion`.
+
+## Camera notes
+
+- Nuance uses the camera only when `interface_setup.video.input.camera` isn't `false`. The token now leaves `video` out, so the persona may use the camera once the page publishes it.
+- With the camera on, Nuance may record the video. Its age check ends a call if the camera shows only someone who looks under 18, with no adult in view.
 
 ## Lessons learned (read before changing things)
 
