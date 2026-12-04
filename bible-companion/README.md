@@ -4,7 +4,7 @@ Ponder Bible scripture in a live voice conversation with an AI study partner, bu
 [Nuance Labs](https://docs.nuancelabs.ai/setup) **Nuance Live** (a real-time talking AI persona
 with a face and a voice).
 
-- **Voice and video call.** You talk; the persona answers out loud on screen. Your camera stays off.
+- **Voice and video call.** You talk; the persona answers out loud on screen. Your camera starts off; turn it on during a call and the persona can see you (your own video shows small in the corner).
 - **Bible study partner.** It asks open questions about the text, shares historical and literary
   context, and presents different traditions' readings fairly. Nuance's Acceptable Use Policy doesn't
   allow personas that give religious, spiritual or mental health guidance, so the persona sticks to

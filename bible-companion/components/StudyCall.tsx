@@ -80,6 +80,11 @@ const GREETING_WITH_NOTES =
   "Greet the user warmly by introducing yourself, mention in one sentence where you left off last time based on your notes from earlier sessions, then ask whether they'd like to pick that up or explore something new today.";
 
 function friendlyError(error: unknown): string {
+  if (error instanceof MediaAccessError && error.device === "camera") {
+    return error.reason === "permission-denied"
+      ? "Your browser blocked the camera. Allow it for this site, then try again."
+      : "Your camera couldn't be opened. Check that no other app is using it.";
+  }
   if (error instanceof MediaAccessError) {
     return error.reason === "permission-denied"
       ? "Your browser blocked the microphone. Allow it for this site and try again."
@@ -105,6 +110,7 @@ function friendlyError(error: unknown): string {
 
 export default function StudyCall({ personaName, passcodeRequired, maxSessionSeconds }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const selfViewRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const conversationRef = useRef<Conversation | null>(null);
   const passcodeRef = useRef("");
@@ -123,6 +129,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
   const [error, setError] = useState("");
   const [presented, setPresented] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [passages, setPassages] = useState<Passage[]>([]);
@@ -238,7 +245,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         return ((await response.json()) as { token: string }).token;
       },
       maxSessionSeconds,
-      // Voice only from you: no camera. You still see the persona.
+      // Your camera starts off; the "Turn on my camera" button lets the persona see you.
       mediaDevices: { cameraEnabled: false },
     });
     conversationRef.current = conversation;
@@ -251,6 +258,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
           if (event.state === "queued") setStatus("The service is busy; trying again…");
           if (event.state === "disconnected") {
             setPresented(false);
+            setCameraOn(false);
             setSecondsLeft(null);
           }
           break;
@@ -263,6 +271,8 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         case "tracks-changed":
           if (videoRef.current) conversation.avatar.videoTrack?.attach(videoRef.current);
           if (audioRef.current) conversation.avatar.audioTrack?.attach(audioRef.current);
+          if (selfViewRef.current) conversation.user.videoTrack?.attach(selfViewRef.current);
+          setCameraOn(conversation.user.isVideoEnabled);
           break;
         case "avatar-presented":
           setPresented(true);
@@ -387,6 +397,20 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
     setMuted(conversation.user.isMuted);
   };
 
+  const toggleCamera = async () => {
+    const conversation = conversationRef.current;
+    if (!conversation || state !== "connected") return;
+    setError("");
+    try {
+      if (conversation.user.isVideoEnabled) await conversation.user.disableVideo();
+      else await conversation.user.enableVideo();
+      if (selfViewRef.current) conversation.user.videoTrack?.attach(selfViewRef.current);
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+    setCameraOn(conversation.user.isVideoEnabled);
+  };
+
   const live = state === "connecting" || state === "queued" || state === "connected";
   const minutes = secondsLeft === null ? null : `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
@@ -396,6 +420,15 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
         <div className={`video-frame ${presented ? "is-live" : ""}`}>
           <video ref={videoRef} autoPlay playsInline muted />
           <audio ref={audioRef} autoPlay />
+          <video
+            ref={selfViewRef}
+            className="self-view"
+            hidden={!cameraOn || !presented}
+            autoPlay
+            playsInline
+            muted
+            aria-label="Your camera"
+          />
           {!presented && (
             <div className="video-placeholder">
               <svg className="placeholder-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
@@ -403,7 +436,7 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
                 <path d="M12 6v13" />
               </svg>
               <p className="placeholder-title">{live ? status || "Connecting…" : `Ponder scripture with ${personaName}`}</p>
-              {!live && <p className="placeholder-sub">A quiet, voice conversation. Your camera stays off.</p>}
+              {!live && <p className="placeholder-sub">A quiet conversation. Your camera stays off unless you turn it on.</p>}
             </div>
           )}
         </div>
@@ -428,6 +461,15 @@ export default function StudyCall({ personaName, passcodeRequired, maxSessionSec
             <>
               <button type="button" className="secondary" onClick={toggleMute} disabled={state !== "connected"}>
                 {muted ? "Unmute" : "Pause my mic"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void toggleCamera()}
+                disabled={state !== "connected"}
+                aria-pressed={cameraOn}
+              >
+                {cameraOn ? "Turn off my camera" : "Turn on my camera"}
               </button>
               <button type="button" className="danger" onClick={end}>
                 Hang up

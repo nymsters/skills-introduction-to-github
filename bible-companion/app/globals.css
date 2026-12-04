@@ -501,3 +501,21 @@ button:focus-visible,
 .sessions-gate {
   max-width: 480px;
 }
+
+/* Your own camera, small in the corner of the persona's frame */
+.video-frame video.self-view {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 30%;
+  max-width: 140px;
+  aspect-ratio: 3 / 4;
+  height: auto;
+  object-fit: cover;
+  opacity: 1;
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  background: var(--frame);
+  transform: scaleX(-1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
